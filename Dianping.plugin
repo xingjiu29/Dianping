@@ -13,11 +13,13 @@ hide_tab_hottopic = switch,false,tag=隐藏热点频道,desc=开启后隐藏首�
 hide_tab_nearby = switch,false,tag=隐藏附近频道,desc=开启后隐藏首页顶部「附近」频道；默认关=保留
 hide_tab_follow = switch,false,tag=隐藏关注频道,desc=开启后隐藏首页顶部「关注」频道；默认关=保留
 my_hide_wallet_row = switch,true,tag=我的页隐藏「卡券/钱包」行,desc=隐藏卡券、钱包、免费试、大众评审等
+my_hide_checkin = switch,true,tag=我的页隐藏「打卡足迹/评友中心」,desc=隐藏打卡足迹与评友中心卡片
 
 [Rewrite]
 request if ${url} ~= /^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/loadsplashconfig\.bin/i then reject(404)
 
 [Script]
+# 首页右上角签到/金币入口
 http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/homeframe\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, argument=[{hide_tab_city},{hide_tab_hottopic},{hide_tab_nearby},{hide_tab_follow}], tag=点评-去首页签到入口与顶部频道开关
 http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/indexmodules\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, tag=点评-去点评榜单免费试
 http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/mytabfeedpromotev2\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, tag=点评-去我的页四宫格
