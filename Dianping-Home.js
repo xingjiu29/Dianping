@@ -338,6 +338,20 @@ function filterMyToolList(arr) {
   }
   return 0;
 }
+function filterWalletRow(arr) {
+  if (!MY_HIDE_WALLET_ROW || !Array.isArray(arr) || !arr.length) return 0;
+  var before = arr.length;
+  var kept = arr.filter(function (el) {
+    if (!el || typeof el !== 'object') return false;
+    return !MY_WALLET_ROW_TITLES[String(el.title || '')];
+  });
+  if (kept.length !== before) {
+    arr.length = 0;
+    for (var i = 0; i < kept.length; i++) arr.push(kept[i]);
+    return before - kept.length;
+  }
+  return 0;
+}
 function editJsonPayload(root, dp, mode) {
   // 根字段 0xef84 为 B 串，内含 JSON 文本；就地改写后以 repl 换入新串
   for (var i = 0; i < root.fields.length; i++) {
@@ -352,6 +366,18 @@ function editJsonPayload(root, dp, mode) {
         if (keptP.length !== obj.promotes.length) { obj.promotes = keptP; changed = true; }
       }
     } else if (mode === 'mytab') {
+      // 旧版 v2：保留原作者逻辑，只去笔记达人中心、笔记列表和笔记实验标记，不动其他工具
+      if (obj.list && obj.list.length) {
+        var keptL = obj.list.filter(function (el) { return el.title !== NOTE_CENTER_TITLE; });
+        if (keptL.length !== obj.list.length) { obj.list = keptL; changed = true; }
+      }
+      // 旧版也支持「卡券/钱包」行开关：开=删这行，关=保留
+      if (filterWalletRow(obj.list)) changed = true;
+      if (filterWalletRow(obj.simpleList)) changed = true;
+      if (obj.noteList && obj.noteList.length) { obj.noteList = []; changed = true; }
+      if (obj.hitCheckInRefactorExp) { obj.hitCheckInRefactorExp = false; changed = true; }
+    } else if (mode === 'mytabnew') {
+      // 新版 v3/无版本：保留订单/收藏/待评价/最近浏览，其余工具按白名单清理
       if (filterMyToolList(obj.list)) changed = true;
       if (filterMyToolList(obj.simpleList)) changed = true;
       if (obj.noteList && obj.noteList.length) { obj.noteList = []; changed = true; }
@@ -393,8 +419,10 @@ function editJsonPayload(root, dp, mode) {
       removed = editJsonPayload(root, dp, 'life');
     } else if (root.fields && url.indexOf('mytabfeedpromote') !== -1) {
       removed = editJsonPayload(root, dp, 'promote');
-    } else if (root.fields && url.indexOf('getmytabelements') !== -1) {
+    } else if (root.fields && url.indexOf('getmytabelementsv2') !== -1) {
       removed = editJsonPayload(root, dp, 'mytab');
+    } else if (root.fields && url.indexOf('getmytabelements') !== -1) {
+      removed = editJsonPayload(root, dp, 'mytabnew');
     } else if (root.fields && url.indexOf('/mapi/user.bin') !== -1) {
       removed = editJsonPayload(root, dp, 'user');
     } else if (root.fields && url.indexOf('indexmodules') !== -1) {
