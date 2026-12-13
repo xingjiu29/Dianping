@@ -158,6 +158,7 @@ function gzipStored(data) {
   return out;
 }
 
+// dpobject: A=u16计数数组 B=u32长度字节串 D=8B I=u32 J=u64 F/T/N=无载荷 O=u16 schema对象 Q=u32 schema对象; 字段=0x4D+u16哈希+value; 对象以0x5A结束
 function parseValue(buf, st) {
   var start = st.p, type = buf[st.p++], node = { type: type, start: start };
   function u16() { var v = (buf[st.p] << 8) | buf[st.p + 1]; st.p += 2; return v; }
