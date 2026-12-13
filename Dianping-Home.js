@@ -1,5 +1,6 @@
 var DP_KEY = [0x44,0x37,0x43,0x36,0x46,0x37,0x31,0x41,0x31,0x32,0x31,0x35,0x33,0x45,0x45,0x35];
 var DP_IV  = [0x35,0x35,0x43,0x39,0x33,0x30,0x44,0x38,0x32,0x37,0x42,0x44,0x41,0x42,0x46,0x44];
+
 function gfMul(a, b) { var p = 0; for (var i = 0; i < 8; i++) { if (b & 1) p ^= a; var hi = a & 0x80; a = (a << 1) & 0xff; if (hi) a ^= 0x1b; b >>= 1; } return p; }
 var SBOX = [], INV_SBOX = [], MUL2 = [], MUL3 = [], MUL9 = [], MUL11 = [], MUL13 = [], MUL14 = [];
 (function buildTables() {
@@ -67,6 +68,7 @@ function aesCbc(data, key, iv, decrypt) {
   }
   return out;
 }
+
 function inflate(data) {
   var pos = 0, bitbuf = 0, bitcnt = 0, out = [];
   function bits(n) { while (bitcnt < n) { bitbuf |= data[pos++] << bitcnt; bitcnt += 8; } var v = bitbuf & ((1 << n) - 1); bitbuf >>= n; bitcnt -= n; return v; }
@@ -155,6 +157,7 @@ function gzipStored(data) {
   out.push(crc & 0xff, (crc >>> 8) & 0xff, (crc >>> 16) & 0xff, (crc >>> 24) & 0xff, sz & 0xff, (sz >>> 8) & 0xff, (sz >>> 16) & 0xff, (sz >>> 24) & 0xff);
   return out;
 }
+
 // dpobject: A=u16计数数组 B=u32长度字节串 D=8B I=u32 J=u64 F/T/N=无载荷 O=u16 schema对象 Q=u32 schema对象; 字段=0x4D+u16哈希+value; 对象以0x5A结束
 function parseValue(buf, st) {
   var start = st.p, type = buf[st.p++], node = { type: type, start: start };
@@ -249,6 +252,7 @@ function isOpIconSection(objNode, buf) {
   }
   return false;
 }
+
 function bizTypeOf(objNode, buf) {
   if (!objNode.fields) return null;
   for (var i = 0; i < objNode.fields.length; i++) {
@@ -312,9 +316,10 @@ function filterSceneTabs(root, dp) {
   }
   return 0;
 }
+
 var PROMOTE_DROP = { mianfeishi: 1, assess: 1, mrfl: 1, activitycenter: 1 };
 var NOTE_CENTER_TITLE = '笔记达人中心';
-var MY_ALWAYS_DROP_TITLES = { '订单': 1, '收藏': 1, '待评价': 1, '最近浏览': 1, '笔记达人中心': 1 };
+var MY_KEEP_ALWAYS = { '订单': 1, '收藏': 1, '待评价': 1, '最近浏览': 1 };
 var MY_WALLET_ROW_TITLES = { '卡券': 1, '钱包': 1, '免费试': 1, '大众评审': 1 };
 function filterMyToolList(arr) {
   if (!Array.isArray(arr) || !arr.length) return 0;
@@ -322,9 +327,9 @@ function filterMyToolList(arr) {
   var kept = arr.filter(function (el) {
     if (!el || typeof el !== 'object') return false;
     var t = String(el.title || '');
-    if (MY_ALWAYS_DROP_TITLES[t]) return false;
-    if (MY_HIDE_WALLET_ROW && MY_WALLET_ROW_TITLES[t]) return false;
-    return true;
+    if (MY_KEEP_ALWAYS[t]) return true;
+    if (!MY_HIDE_WALLET_ROW && MY_WALLET_ROW_TITLES[t]) return true;
+    return false;
   });
   if (kept.length !== before) {
     arr.length = 0;
@@ -372,6 +377,7 @@ function editJsonPayload(root, dp, mode) {
   }
   return 0;
 }
+
 (function main() {
   try {
     var body = $response.body;
