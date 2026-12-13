@@ -260,26 +260,51 @@ function bizTypeOf(objNode, buf) {
   }
   return null;
 }
-function argBool(v) {
-  if (v === undefined || v === null) return false;
+function argBool(v, def) {
+  if (v === undefined || v === null || v === '') return def === undefined ? false : def;
   if (typeof v === 'boolean') return v;
   if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'object') {
+    if ('value' in v) return argBool(v.value, def);
+    if ('enabled' in v) return argBool(v.enabled, def);
+    return def === undefined ? false : def;
+  }
   var t = String(v).toLowerCase();
-  return t === 'true' || t === '1' || t === 'yes' || t === 'on';
+  if (t === 'true' || t === '1' || t === 'yes' || t === 'on') return true;
+  if (t === 'false' || t === '0' || t === 'no' || t === 'off') return false;
+  return def === undefined ? false : def;
 }
-// 我的页开关：数组位置 0=卡券钱包行，1=打卡足迹/评友中心；也兼容对象写法
+function argAt(v, name, def) {
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    if (name in v) return v[name];
+    var keys = Object.keys(v);
+    if (keys.length === 1) return v[keys[0]];
+  }
+  return v === undefined ? def : v;
+}
+// 我的页开关：数组位置 0=卡券钱包行，1=打卡足迹/评友中心；也兼容对象/字符串/对象数组
 var MY_HIDE_WALLET_ROW = true;
 var MY_HIDE_CHECKIN = true;
 (function parseMyArgs() {
-  if (typeof $argument === 'undefined' || $argument === null) return;
-  if (Array.isArray($argument)) {
-    if ($argument.length > 0) MY_HIDE_WALLET_ROW = argBool($argument[0]);
-    if ($argument.length > 1) MY_HIDE_CHECKIN = argBool($argument[1]);
+  var a = (typeof $argument === 'undefined') ? null : $argument;
+  if (typeof a === 'string') {
+    try { a = JSON.parse(a); } catch (e) {}
+  }
+  if (!a) return;
+  if (Array.isArray(a)) {
+    if (a.length === 1 && a[0] && typeof a[0] === 'object' && !Array.isArray(a[0])) {
+      var one = a[0];
+      if ('my_hide_wallet_row' in one) MY_HIDE_WALLET_ROW = argBool(one.my_hide_wallet_row, true);
+      if ('my_hide_checkin' in one) MY_HIDE_CHECKIN = argBool(one.my_hide_checkin, true);
+      return;
+    }
+    MY_HIDE_WALLET_ROW = argBool(argAt(a[0], 'my_hide_wallet_row'), true);
+    MY_HIDE_CHECKIN = argBool(argAt(a[1], 'my_hide_checkin'), true);
     return;
   }
-  if (typeof $argument === 'object') {
-    if ('my_hide_wallet_row' in $argument) MY_HIDE_WALLET_ROW = argBool($argument.my_hide_wallet_row);
-    if ('my_hide_checkin' in $argument) MY_HIDE_CHECKIN = argBool($argument.my_hide_checkin);
+  if (typeof a === 'object') {
+    if ('my_hide_wallet_row' in a) MY_HIDE_WALLET_ROW = argBool(a.my_hide_wallet_row, true);
+    if ('my_hide_checkin' in a) MY_HIDE_CHECKIN = argBool(a.my_hide_checkin, true);
   }
 })();
 // 顶部频道隐藏开关，默认全关（保留现状）；数组形态顺序与插件 argument 列表一致
@@ -320,16 +345,41 @@ function filterSceneTabs(root, dp) {
 var PROMOTE_DROP = { mianfeishi: 1, assess: 1, mrfl: 1, activitycenter: 1 };
 var NOTE_CENTER_TITLE = '笔记达人中心';
 var MY_KEEP_ALWAYS = { '订单': 1, '收藏': 1, '待评价': 1, '最近浏览': 1 };
+var MY_KEEP_TAGS = { 'me.order': 1, 'me.favour': 1, 'me.toreview': 1, 'me.history': 1 };
 var MY_WALLET_ROW_TITLES = { '卡券': 1, '钱包': 1, '免费试': 1, '大众评审': 1 };
+var MY_WALLET_ROW_TAGS = { 'me.card': 1, 'me.wallet': 1, 'me.mianfeishi': 1, 'me.assess': 1 };
+function isKeepTool(el) {
+  var t = String(el.title || '');
+  var id = String(el.tagId || '');
+  return !!(MY_KEEP_ALWAYS[t] || MY_KEEP_TAGS[id]);
+}
+function isWalletTool(el) {
+  var t = String(el.title || '');
+  var id = String(el.tagId || '');
+  return !!(MY_WALLET_ROW_TITLES[t] || MY_WALLET_ROW_TAGS[id]);
+}
 function filterMyToolList(arr) {
   if (!Array.isArray(arr) || !arr.length) return 0;
   var before = arr.length;
   var kept = arr.filter(function (el) {
     if (!el || typeof el !== 'object') return false;
-    var t = String(el.title || '');
-    if (MY_KEEP_ALWAYS[t]) return true;
-    if (!MY_HIDE_WALLET_ROW && MY_WALLET_ROW_TITLES[t]) return true;
+    if (isKeepTool(el)) return true;
+    if (!MY_HIDE_WALLET_ROW && isWalletTool(el)) return true;
     return false;
+  });
+  if (kept.length !== before) {
+    arr.length = 0;
+    for (var i = 0; i < kept.length; i++) arr.push(kept[i]);
+    return before - kept.length;
+  }
+  return 0;
+}
+function filterWalletRow(arr) {
+  if (!MY_HIDE_WALLET_ROW || !Array.isArray(arr) || !arr.length) return 0;
+  var before = arr.length;
+  var kept = arr.filter(function (el) {
+    if (!el || typeof el !== 'object') return false;
+    return !isWalletTool(el);
   });
   if (kept.length !== before) {
     arr.length = 0;
@@ -415,6 +465,9 @@ function editJsonPayload(root, dp, mode) {
     var root = parseValue(dp, st);
     var removed = 0;
     var url = ($request && $request.url) || '';
+    if (url.indexOf('getmytabelements') !== -1) {
+      console.log('DP_MY wallet=' + MY_HIDE_WALLET_ROW + ' checkin=' + MY_HIDE_CHECKIN);
+    }
     if (root.fields && url.indexOf('mytablifeartistcard') !== -1) {
       removed = editJsonPayload(root, dp, 'life');
     } else if (root.fields && url.indexOf('mytabfeedpromote') !== -1) {
