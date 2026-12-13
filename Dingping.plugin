@@ -1,0 +1,30 @@
+#!name = 大众点评去广告
+#!desc = 移除开屏广告、精简首页、支持自定义首页、精简我的页、精简搜索页
+#!author = @SummerSun @杏九
+#!date = 2026-12-13
+#!tag = 去广告
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/dc/f3/c5/dcf3c59c-ad17-7bea-5972-ccd8a164deb9/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.jpeg/512x512bb.jpg
+#!loon_version = 3.5.3(1014)
+
+[Argument]
+home_hide_feed = switch,true,tag=隐藏首页信息流,desc=开启后隐藏首页信息流瀑布；关闭则恢复原信息流
+hide_tab_city = switch,false,tag=隐藏城市频道（上海）,desc=开启后隐藏首页顶部城市频道（当前城市如上海，含搜索下方金刚区等该页内容）；四个频道全开时自动保留此频道
+hide_tab_hottopic = switch,false,tag=隐藏热点频道,desc=开启后隐藏首页顶部「热点」频道；默认关=保留
+hide_tab_nearby = switch,false,tag=隐藏附近频道,desc=开启后隐藏首页顶部「附近」频道；默认关=保留
+hide_tab_follow = switch,false,tag=隐藏关注频道,desc=开启后隐藏首页顶部「关注」频道；默认关=保留
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/loadsplashconfig\.bin/i then reject(404)
+
+[Script]
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/homeframe\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, argument=[{hide_tab_city},{hide_tab_hottopic},{hide_tab_nearby},{hide_tab_follow}], tag=点评-去首页签到入口与顶部频道开关
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/indexmodules\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, tag=点评-去点评榜单免费试
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/mytabfeedpromotev2\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, tag=点评-去我的页四宫格
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelementsv2\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, tag=点评-去笔记达人中心
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/halo\/halo\.newparam script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Halo.js, requires-body=true, binary-body-mode=true, tag=点评-去收藏浏览区
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/hotsuggest\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dingping-Search.js, requires-body=true, binary-body-mode=true, tag=点评-搜索热点空响应
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/searchdirectsuggest\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dingping-Search.js, requires-body=true, binary-body-mode=true, tag=点评-搜索发现空响应
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/guesslike\/indexfeeds\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dingping-Feed.js, requires-body=true, binary-body-mode=true, argument=[{home_hide_feed}], tag=点评-去首页信息流
+
+[Mitm]
+hostname = mapi.dianping.com
