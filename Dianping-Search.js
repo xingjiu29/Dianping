@@ -272,6 +272,22 @@ function cannedEmpty() {
     var st = { p: 0 };
     var root = parseValue(dp, st);
     if (!root.fields) { $done({ body: cannedEmpty() }); return; }
+    if (url.indexOf('searchindexprompt') !== -1) {
+      var cleared = 0;
+      for (var si = 0; si < root.fields.length; si++) {
+        var sf = root.fields[si];
+        if (sf.hash === 0x987a && sf.value.type === 0x41) {
+          cleared = sf.value.children.length;
+          sf.value.children = [];
+        }
+      }
+      if (!cleared) { $done({}); return; }
+      var sdp = serialize(root);
+      var sgz = gzipStored(sdp);
+      while (sgz.length % 16 !== 0) sgz.push(0);
+      $done({ body: new Uint8Array(aesCbc(sgz, DP_KEY, DP_IV, false)) });
+      return;
+    }
     var r = editSearchPayload(root, dp, url);
     if (r === 0) { $done({}); return; }
     if (r < 0) { $done({ body: cannedEmpty() }); return; }
