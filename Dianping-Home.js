@@ -158,7 +158,6 @@ function gzipStored(data) {
   return out;
 }
 
-// dpobject: A=u16计数数组 B=u32长度字节串 D=8B I=u32 J=u64 F/T/N=无载荷 O=u16 schema对象 Q=u32 schema对象; 字段=0x4D+u16哈希+value; 对象以0x5A结束
 function parseValue(buf, st) {
   var start = st.p, type = buf[st.p++], node = { type: type, start: start };
   function u16() { var v = (buf[st.p] << 8) | buf[st.p + 1]; st.p += 2; return v; }
@@ -282,9 +281,8 @@ function argAt(v, name, def) {
   }
   return v === undefined ? def : v;
 }
-// 我的页开关：数组位置 0=卡券钱包行，1=打卡足迹/评友中心；也兼容对象/字符串/对象数组
+
 var MY_HIDE_WALLET_ROW = true;
-var MY_HIDE_CHECKIN = true;
 (function parseMyArgs() {
   var a = (typeof $argument === 'undefined') ? null : $argument;
   if (typeof a === 'string') {
@@ -295,19 +293,16 @@ var MY_HIDE_CHECKIN = true;
     if (a.length === 1 && a[0] && typeof a[0] === 'object' && !Array.isArray(a[0])) {
       var one = a[0];
       if ('my_hide_wallet_row' in one) MY_HIDE_WALLET_ROW = argBool(one.my_hide_wallet_row, true);
-      if ('my_hide_checkin' in one) MY_HIDE_CHECKIN = argBool(one.my_hide_checkin, true);
       return;
     }
     MY_HIDE_WALLET_ROW = argBool(argAt(a[0], 'my_hide_wallet_row'), true);
-    MY_HIDE_CHECKIN = argBool(argAt(a[1], 'my_hide_checkin'), true);
     return;
   }
   if (typeof a === 'object') {
     if ('my_hide_wallet_row' in a) MY_HIDE_WALLET_ROW = argBool(a.my_hide_wallet_row, true);
-    if ('my_hide_checkin' in a) MY_HIDE_CHECKIN = argBool(a.my_hide_checkin, true);
   }
 })();
-// 顶部频道隐藏开关，默认全关（保留现状）；数组形态顺序与插件 argument 列表一致
+
 var HIDE_TAB = {};
 (function parseTabArgs() {
   var names = ['hide_tab_city', 'hide_tab_hottopic', 'hide_tab_nearby', 'hide_tab_follow'];
@@ -329,7 +324,7 @@ function filterSceneTabs(root, dp) {
     var kept = orig.filter(function (el) { return !HIDE_TAB[bizTypeOf(el, dp)]; });
     if (kept.length === orig.length) return 0;
     if (kept.length === 0 && orig.length > 0) {
-      // 兜底：空列表会被 App 判 invalid 丢弃整份响应，保留城市频道（无则第一项）
+      
       var fallback = orig[0];
       for (var j = 0; j < orig.length; j++) {
         if (bizTypeOf(orig[j], dp) === 'home') { fallback = orig[j]; break; }
@@ -388,22 +383,8 @@ function filterWalletRow(arr) {
   }
   return 0;
 }
-function filterWalletRow(arr) {
-  if (!MY_HIDE_WALLET_ROW || !Array.isArray(arr) || !arr.length) return 0;
-  var before = arr.length;
-  var kept = arr.filter(function (el) {
-    if (!el || typeof el !== 'object') return false;
-    return !MY_WALLET_ROW_TITLES[String(el.title || '')];
-  });
-  if (kept.length !== before) {
-    arr.length = 0;
-    for (var i = 0; i < kept.length; i++) arr.push(kept[i]);
-    return before - kept.length;
-  }
-  return 0;
-}
 function editJsonPayload(root, dp, mode) {
-  // 根字段 0xef84 为 B 串，内含 JSON 文本；就地改写后以 repl 换入新串
+  
   for (var i = 0; i < root.fields.length; i++) {
     var f = root.fields[i];
     if (f.hash !== 0xef84 || f.value.type !== 0x42) continue;
@@ -416,37 +397,35 @@ function editJsonPayload(root, dp, mode) {
         if (keptP.length !== obj.promotes.length) { obj.promotes = keptP; changed = true; }
       }
     } else if (mode === 'mytab') {
-      // 旧版 v2：保留原作者逻辑，只去笔记达人中心、笔记列表和笔记实验标记，不动其他工具
+      
       if (obj.list && obj.list.length) {
         var keptL = obj.list.filter(function (el) { return el.title !== NOTE_CENTER_TITLE; });
         if (keptL.length !== obj.list.length) { obj.list = keptL; changed = true; }
       }
-      // 旧版也支持「卡券/钱包」行开关：开=删这行，关=保留
+      
       if (filterWalletRow(obj.list)) changed = true;
       if (filterWalletRow(obj.simpleList)) changed = true;
       if (obj.noteList && obj.noteList.length) { obj.noteList = []; changed = true; }
       if (obj.hitCheckInRefactorExp) { obj.hitCheckInRefactorExp = false; changed = true; }
     } else if (mode === 'mytabnew') {
-      // 新版 v3/无版本：保留订单/收藏/待评价/最近浏览，其余工具按白名单清理
+      
       if (filterMyToolList(obj.list)) changed = true;
       if (filterMyToolList(obj.simpleList)) changed = true;
       if (obj.noteList && obj.noteList.length) { obj.noteList = []; changed = true; }
       if (obj.hitCheckInRefactorExp) { obj.hitCheckInRefactorExp = false; changed = true; }
     } else if (mode === 'life') {
-      // 「生活家计划」横幅：清掉 unveilingExtra 后原生不再渲染权益横幅
+      
       if (obj.unveilingExtra) { obj.unveilingExtra = null; changed = true; }
       if (obj.levelModule) { obj.levelModule = null; changed = true; }
       if (obj.benefitItems && obj.benefitItems.length) { obj.benefitItems = []; changed = true; }
       if (obj.taskItems && obj.taskItems.length) { obj.taskItems = []; changed = true; }
       if (obj.cardState !== 0) { obj.cardState = 0; changed = true; }
     } else if (mode === 'user') {
-      // 「打卡足迹 / 评友中心」由 user.bin 的统计和等级字段驱动；清掉后原生卡片不再有数据
-      if (MY_HIDE_CHECKIN) {
-        if ('checkInCount' in obj) { delete obj.checkInCount; changed = true; }
-        if ('score' in obj) { delete obj.score; changed = true; }
-        if (obj.userGrade !== null) { obj.userGrade = null; changed = true; }
-        if (obj.userLevel !== null) { obj.userLevel = null; changed = true; }
-      }
+      
+      if ('checkInCount' in obj) { delete obj.checkInCount; changed = true; }
+      if ('score' in obj) { delete obj.score; changed = true; }
+      if (obj.userGrade !== null) { obj.userGrade = null; changed = true; }
+      if (obj.userLevel !== null) { obj.userLevel = null; changed = true; }
     }
     if (changed) { f.value.repl = utf8Encode(JSON.stringify(obj)); return 1; }
     return 0;
@@ -466,7 +445,8 @@ function editJsonPayload(root, dp, mode) {
     var removed = 0;
     var url = ($request && $request.url) || '';
     if (url.indexOf('getmytabelements') !== -1) {
-      console.log('DP_MY wallet=' + MY_HIDE_WALLET_ROW + ' checkin=' + MY_HIDE_CHECKIN);
+      try { console.log('DP_ARG ' + JSON.stringify($argument)); } catch (e) {}
+      console.log('DP_MY wallet=' + MY_HIDE_WALLET_ROW + ' checkin=always');
     }
     if (root.fields && url.indexOf('mytablifeartistcard') !== -1) {
       removed = editJsonPayload(root, dp, 'life');
