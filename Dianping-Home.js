@@ -1,6 +1,5 @@
 var DP_KEY = [0x44,0x37,0x43,0x36,0x46,0x37,0x31,0x41,0x31,0x32,0x31,0x35,0x33,0x45,0x45,0x35];
 var DP_IV  = [0x35,0x35,0x43,0x39,0x33,0x30,0x44,0x38,0x32,0x37,0x42,0x44,0x41,0x42,0x46,0x44];
-
 function gfMul(a, b) { var p = 0; for (var i = 0; i < 8; i++) { if (b & 1) p ^= a; var hi = a & 0x80; a = (a << 1) & 0xff; if (hi) a ^= 0x1b; b >>= 1; } return p; }
 var SBOX = [], INV_SBOX = [], MUL2 = [], MUL3 = [], MUL9 = [], MUL11 = [], MUL13 = [], MUL14 = [];
 (function buildTables() {
@@ -68,7 +67,6 @@ function aesCbc(data, key, iv, decrypt) {
   }
   return out;
 }
-
 function inflate(data) {
   var pos = 0, bitbuf = 0, bitcnt = 0, out = [];
   function bits(n) { while (bitcnt < n) { bitbuf |= data[pos++] << bitcnt; bitcnt += 8; } var v = bitbuf & ((1 << n) - 1); bitbuf >>= n; bitcnt -= n; return v; }
@@ -157,7 +155,6 @@ function gzipStored(data) {
   out.push(crc & 0xff, (crc >>> 8) & 0xff, (crc >>> 16) & 0xff, (crc >>> 24) & 0xff, sz & 0xff, (sz >>> 8) & 0xff, (sz >>> 16) & 0xff, (sz >>> 24) & 0xff);
   return out;
 }
-
 // dpobject: A=u16计数数组 B=u32长度字节串 D=8B I=u32 J=u64 F/T/N=无载荷 O=u16 schema对象 Q=u32 schema对象; 字段=0x4D+u16哈希+value; 对象以0x5A结束
 function parseValue(buf, st) {
   var start = st.p, type = buf[st.p++], node = { type: type, start: start };
@@ -252,7 +249,6 @@ function isOpIconSection(objNode, buf) {
   }
   return false;
 }
-
 function bizTypeOf(objNode, buf) {
   if (!objNode.fields) return null;
   for (var i = 0; i < objNode.fields.length; i++) {
@@ -267,6 +263,21 @@ function argBool(v) {
   var t = String(v).toLowerCase();
   return t === 'true' || t === '1' || t === 'yes' || t === 'on';
 }
+// 我的页开关：数组位置 0=卡券钱包行，1=打卡足迹/评友中心；也兼容对象写法
+var MY_HIDE_WALLET_ROW = true;
+var MY_HIDE_CHECKIN = true;
+(function parseMyArgs() {
+  if (typeof $argument === 'undefined' || $argument === null) return;
+  if (Array.isArray($argument)) {
+    if ($argument.length > 0) MY_HIDE_WALLET_ROW = argBool($argument[0]);
+    if ($argument.length > 1) MY_HIDE_CHECKIN = argBool($argument[1]);
+    return;
+  }
+  if (typeof $argument === 'object') {
+    if ('my_hide_wallet_row' in $argument) MY_HIDE_WALLET_ROW = argBool($argument.my_hide_wallet_row);
+    if ('my_hide_checkin' in $argument) MY_HIDE_CHECKIN = argBool($argument.my_hide_checkin);
+  }
+})();
 // 顶部频道隐藏开关，默认全关（保留现状）；数组形态顺序与插件 argument 列表一致
 var HIDE_TAB = {};
 (function parseTabArgs() {
@@ -301,9 +312,27 @@ function filterSceneTabs(root, dp) {
   }
   return 0;
 }
-
 var PROMOTE_DROP = { mianfeishi: 1, assess: 1, mrfl: 1, activitycenter: 1 };
 var NOTE_CENTER_TITLE = '笔记达人中心';
+var MY_ALWAYS_DROP_TITLES = { '订单': 1, '收藏': 1, '待评价': 1, '最近浏览': 1, '笔记达人中心': 1 };
+var MY_WALLET_ROW_TITLES = { '卡券': 1, '钱包': 1, '免费试': 1, '大众评审': 1 };
+function filterMyToolList(arr) {
+  if (!Array.isArray(arr) || !arr.length) return 0;
+  var before = arr.length;
+  var kept = arr.filter(function (el) {
+    if (!el || typeof el !== 'object') return false;
+    var t = String(el.title || '');
+    if (MY_ALWAYS_DROP_TITLES[t]) return false;
+    if (MY_HIDE_WALLET_ROW && MY_WALLET_ROW_TITLES[t]) return false;
+    return true;
+  });
+  if (kept.length !== before) {
+    arr.length = 0;
+    for (var i = 0; i < kept.length; i++) arr.push(kept[i]);
+    return before - kept.length;
+  }
+  return 0;
+}
 function editJsonPayload(root, dp, mode) {
   // 根字段 0xef84 为 B 串，内含 JSON 文本；就地改写后以 repl 换入新串
   for (var i = 0; i < root.fields.length; i++) {
@@ -318,21 +347,31 @@ function editJsonPayload(root, dp, mode) {
         if (keptP.length !== obj.promotes.length) { obj.promotes = keptP; changed = true; }
       }
     } else if (mode === 'mytab') {
-      if (obj.list && obj.list.length) {
-        var keptL = obj.list.filter(function (el) { return el.title !== NOTE_CENTER_TITLE; });
-        if (keptL.length !== obj.list.length) { obj.list = keptL; changed = true; }
-      }
+      if (filterMyToolList(obj.list)) changed = true;
+      if (filterMyToolList(obj.simpleList)) changed = true;
       if (obj.noteList && obj.noteList.length) { obj.noteList = []; changed = true; }
-      // 笔记模块总开关：UserCenter 包内 mg() 以 hitCheckInRefactorExp===true 判定笔记实验命中，
-      // 命中才渲染达人中心节与「发布第一篇笔记」引导；置 false 后整模块不渲染（2026-11-14 据 usermain 包源码定案）
       if (obj.hitCheckInRefactorExp) { obj.hitCheckInRefactorExp = false; changed = true; }
+    } else if (mode === 'life') {
+      // 「生活家计划」横幅：清掉 unveilingExtra 后原生不再渲染权益横幅
+      if (obj.unveilingExtra) { obj.unveilingExtra = null; changed = true; }
+      if (obj.levelModule) { obj.levelModule = null; changed = true; }
+      if (obj.benefitItems && obj.benefitItems.length) { obj.benefitItems = []; changed = true; }
+      if (obj.taskItems && obj.taskItems.length) { obj.taskItems = []; changed = true; }
+      if (obj.cardState !== 0) { obj.cardState = 0; changed = true; }
+    } else if (mode === 'user') {
+      // 「打卡足迹 / 评友中心」由 user.bin 的统计和等级字段驱动；清掉后原生卡片不再有数据
+      if (MY_HIDE_CHECKIN) {
+        if ('checkInCount' in obj) { delete obj.checkInCount; changed = true; }
+        if ('score' in obj) { delete obj.score; changed = true; }
+        if (obj.userGrade !== null) { obj.userGrade = null; changed = true; }
+        if (obj.userLevel !== null) { obj.userLevel = null; changed = true; }
+      }
     }
     if (changed) { f.value.repl = utf8Encode(JSON.stringify(obj)); return 1; }
     return 0;
   }
   return 0;
 }
-
 (function main() {
   try {
     var body = $response.body;
@@ -344,10 +383,14 @@ function editJsonPayload(root, dp, mode) {
     var root = parseValue(dp, st);
     var removed = 0;
     var url = ($request && $request.url) || '';
-    if (root.fields && url.indexOf('mytabfeedpromotev2') !== -1) {
+    if (root.fields && url.indexOf('mytablifeartistcard') !== -1) {
+      removed = editJsonPayload(root, dp, 'life');
+    } else if (root.fields && url.indexOf('mytabfeedpromote') !== -1) {
       removed = editJsonPayload(root, dp, 'promote');
-    } else if (root.fields && url.indexOf('getmytabelementsv2') !== -1) {
+    } else if (root.fields && url.indexOf('getmytabelements') !== -1) {
       removed = editJsonPayload(root, dp, 'mytab');
+    } else if (root.fields && url.indexOf('/mapi/user.bin') !== -1) {
+      removed = editJsonPayload(root, dp, 'user');
     } else if (root.fields && url.indexOf('indexmodules') !== -1) {
       for (var ai = 0; ai < root.fields.length; ai++) {
         var af = root.fields[ai];
