@@ -3,24 +3,22 @@
 #!author = @SummerSun @杏九
 #!date = 2026-12-13
 #!tag = 去广告
-#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/dc/f3/c5/dcf3c59c-ad17-7bea-5972-ccd8a164deb9/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.jpeg/512x512bb.jpg
-#!loon_version = 3.5.3(1014)
 
 ^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/loadsplashconfig\.bin url reject
-^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/homeframe\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/indexmodules\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/mytabfeedpromotev2\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/mytabfeedpromote\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelementsv2\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelementsv3\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelements\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/noble\/mytablifeartistcard\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/user\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/halo\/halo\.newparam url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Halo.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/searchindexprompt\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Search.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/hotsuggest\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Search.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/searchdirectsuggest\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Search.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/guesslike\/indexfeeds\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Feed.js
-^https?:\/\/mapi\.dianping\.com\/mapi\/guesslike\/overseafeeds\.bin url script-response-binary https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Feed.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/homeframe\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/indexmodules\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/mytabfeedpromotev2\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/mytabfeedpromote\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelementsv2\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelementsv3\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelements\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/noble\/mytablifeartistcard\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/user\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/halo\/halo\.newparam url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Halo.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/searchindexprompt\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Search.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/hotsuggest\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Search.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/searchdirectsuggest\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Search.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/guesslike\/indexfeeds\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Feed.js
+^https?:\/\/mapi\.dianping\.com\/mapi\/guesslike\/overseafeeds\.bin url script-response-body https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Feed.js
 
 hostname = mapi.dianping.com
