@@ -12,6 +12,8 @@ hide_tab_city = switch,false,tag=隐藏城市频道,desc=开启后隐藏首页�
 hide_tab_hottopic = switch,false,tag=隐藏热点频道,desc=开启后隐藏首页顶部「热点」频道；默认关=保留
 hide_tab_nearby = switch,false,tag=隐藏附近频道,desc=开启后隐藏首页顶部「附近」频道；默认关=保留
 hide_tab_follow = switch,false,tag=隐藏关注频道,desc=开启后隐藏首页顶部「关注」频道；默认关=保留
+my_hide_wallet_row = switch,true,tag=我的页隐藏「卡券/钱包」行,desc=隐藏卡券、钱包、免费试、大众评审等
+my_hide_checkin = switch,true,tag=我的页隐藏「打卡足迹/评友中心」,desc=隐藏打卡足迹与评友中心卡片
 
 [Rewrite]
 # 开屏广告配置（预下载入口，http/https 均拦）
@@ -22,10 +24,20 @@ request if ${url} ~= /^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/loadspla
 http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/homeframe\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, argument=[{hide_tab_city},{hide_tab_hottopic},{hide_tab_nearby},{hide_tab_follow}], tag=点评-去首页签到入口与顶部频道开关
 # 金刚区下方「点评榜单/免费试」运营位
 http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/indexmodules\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, tag=点评-去点评榜单免费试
-# 「我的」页四宫格
+# 我的页四宫格（旧版 v2）
 http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/mytabfeedpromotev2\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, tag=点评-去我的页四宫格
-# 「我的」页笔记达人中心
-http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelementsv2\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, tag=点评-去笔记达人中心
+# 我的页四宫格（新版）
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/mytabfeedpromote\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, tag=点评-去我的页四宫格新版
+# 我的页工具区 / 发布笔记（旧版 v2）
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelementsv2\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, argument=[{my_hide_wallet_row},{my_hide_checkin}], tag=点评-我的页工具与笔记
+# 我的页工具区 / 发布笔记（新版 v3）
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelementsv3\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, argument=[{my_hide_wallet_row},{my_hide_checkin}], tag=点评-我的页工具与笔记v3
+# 我的页工具区（无版本）
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelements\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, argument=[{my_hide_wallet_row},{my_hide_checkin}], tag=点评-我的页工具与笔记新版
+# 生活家计划横幅
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/noble\/mytablifeartistcard\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, tag=点评-生活家计划
+# 打卡足迹 / 评友中心数据
+http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/user\.bin script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Home.js, requires-body=true, binary-body-mode=true, argument=[{my_hide_checkin},{my_hide_checkin}], tag=点评-打卡足迹
 # 「我的」页底部「我的收藏/最近浏览」
 http-response ^https?:\/\/mapi\.dianping\.com\/mapi\/halo\/halo\.newparam script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping-Halo.js, requires-body=true, binary-body-mode=true, tag=点评-去收藏浏览区
 # 搜索落地页数据
