@@ -158,6 +158,7 @@ function gzipStored(data) {
   return out;
 }
 
+// dpobject: A=u16计数数组 B=u32长度字节串 D=8B I=u32 J=u64 F/T/N=无载荷 O=u16 schema对象 Q=u32 schema对象; 字段=0x4D+u16哈希+value; 对象以0x5A结束
 function parseValue(buf, st) {
   var start = st.p, type = buf[st.p++], node = { type: type, start: start };
   function u16() { var v = (buf[st.p] << 8) | buf[st.p + 1]; st.p += 2; return v; }
@@ -266,6 +267,7 @@ function argBool(v) {
   var t = String(v).toLowerCase();
   return t === 'true' || t === '1' || t === 'yes' || t === 'on';
 }
+// 顶部频道隐藏开关，默认全关（保留现状）；数组形态顺序与插件 argument 列表一致
 var HIDE_TAB = {};
 (function parseTabArgs() {
   var names = ['hide_tab_city', 'hide_tab_hottopic', 'hide_tab_nearby', 'hide_tab_follow'];
@@ -287,6 +289,7 @@ function filterSceneTabs(root, dp) {
     var kept = orig.filter(function (el) { return !HIDE_TAB[bizTypeOf(el, dp)]; });
     if (kept.length === orig.length) return 0;
     if (kept.length === 0 && orig.length > 0) {
+      // 兜底：空列表会被 App 判 invalid 丢弃整份响应，保留城市频道（无则第一项）
       var fallback = orig[0];
       for (var j = 0; j < orig.length; j++) {
         if (bizTypeOf(orig[j], dp) === 'home') { fallback = orig[j]; break; }
@@ -302,6 +305,7 @@ function filterSceneTabs(root, dp) {
 var PROMOTE_DROP = { mianfeishi: 1, assess: 1, mrfl: 1, activitycenter: 1 };
 var NOTE_CENTER_TITLE = '笔记达人中心';
 function editJsonPayload(root, dp, mode) {
+  // 根字段 0xef84 为 B 串，内含 JSON 文本；就地改写后以 repl 换入新串
   for (var i = 0; i < root.fields.length; i++) {
     var f = root.fields[i];
     if (f.hash !== 0xef84 || f.value.type !== 0x42) continue;
@@ -319,6 +323,8 @@ function editJsonPayload(root, dp, mode) {
         if (keptL.length !== obj.list.length) { obj.list = keptL; changed = true; }
       }
       if (obj.noteList && obj.noteList.length) { obj.noteList = []; changed = true; }
+      // 笔记模块总开关：UserCenter 包内 mg() 以 hitCheckInRefactorExp===true 判定笔记实验命中，
+      // 命中才渲染达人中心节与「发布第一篇笔记」引导；置 false 后整模块不渲染（2026-11-14 据 usermain 包源码定案）
       if (obj.hitCheckInRefactorExp) { obj.hitCheckInRefactorExp = false; changed = true; }
     }
     if (changed) { f.value.repl = utf8Encode(JSON.stringify(obj)); return 1; }
@@ -355,4 +361,19 @@ function editJsonPayload(root, dp, mode) {
       var kept = [];
       for (var fi = 0; fi < root.fields.length; fi++) {
         var fld = root.fields[fi];
-        if (fld.hash === 0x5708 && (fld.value.type === 0x4
+        if (fld.hash === 0x5708 && (fld.value.type === 0x4f || fld.value.type === 0x51) && isSeckillEntry(fld.value, dp)) { removed++; continue; }
+        kept.push(fld);
+      }
+      if (removed) root.fields = kept;
+      if (url.indexOf('homeframe') !== -1) removed += filterSceneTabs(root, dp);
+    }
+    if (!removed) { $done({}); return; }
+    var newDp = serialize(root);
+    var gz = gzipStored(newDp);
+    while (gz.length % 16 !== 0) gz.push(0);
+    var enc = aesCbc(gz, DP_KEY, DP_IV, false);
+    $done({ body: new Uint8Array(enc) });
+  } catch (e) {
+    $done({});
+  }
+})();
