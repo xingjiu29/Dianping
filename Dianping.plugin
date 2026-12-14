@@ -14,6 +14,10 @@ hide_tab_nearby = switch,true,tag=隐藏附近频道,desc=默认隐藏首页顶�
 hide_tab_follow = switch,true,tag=隐藏关注频道,desc=默认隐藏首页顶部「关注」频道
 my_hide_wallet_row = switch,true,tag=我的页隐藏「卡券/钱包」行,desc=隐藏卡券、钱包、免费试、大众评审等
 
+[Rule]
+AND,((DOMAIN,mapi.dianping.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+AND,((DOMAIN,mapi.dianping.com),(PROTOCOL,QUIC)),REJECT
+
 [Rewrite]
 request if ${url} ~= /^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/loadsplashconfig\.bin/i then reject(404)
 
