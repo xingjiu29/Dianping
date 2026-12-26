@@ -3,7 +3,8 @@
 #!author = SummerSun
 #!icon = https://raw.githubusercontent.com/xingjiu29/Dianping/main/Dianping.png
 #!arguments=home_hide_feed:false,hide_tab_city:false,hide_tab_hottopic:true,hide_tab_nearby:true,hide_tab_follow:true,hide_tab_pocket:true,hide_tab_waimai:true,hide_tab_weekend:true,hide_tab_travel:true,hide_sidebar_float:true,my_hide_wallet_row:true,hide_note_center:true,hide_checkin_review_cards:true,hide_king_meishi:false,hide_king_xiuxian:false,hide_king_jiudian:true,hide_king_jingdian:true,hide_king_waimai:true,hide_king_yiliao:true,hide_king_tejia:true,hide_king_shangchang:true,hide_king_yangche:true,hide_king_dianying:false,hide_king_shenghuo:true,hide_king_shangou:true,hide_king_xiaoxiang:true,hide_king_kanbing:true,hide_king_lifa:true,hide_king_anmo:true,hide_king_xiyu:true,hide_king_ktv:true,hide_king_yimei:true,hide_king_jiuba:true,hide_king_jianshen:true,hide_king_qinzi:true,hide_king_spa:true,hide_king_zizhi:true,hide_king_all:false,hide_king_yuangongcan:true,hide_king_yuangongchalv:true,hide_king_chongwu:true,hide_king_liren:true
-#!arguments-desc=全部 42 个开关统一逻辑：true = 隐藏，false = 显示/恢复；默认保留首页瀑布流（仅去广告）、城市频道及金刚区「美食/休闲玩乐/电影演出/全部服务」单行 4 项 任意开关改 false 即可恢复对应模块或图标
+#!arguments-desc=全部 42 个开关统一逻辑：true = 隐藏 false = 显示/恢复；默认保留首页瀑布流（仅去广告）、城市频道及金刚区「美食/休闲玩乐/电影演出/全部服务」单行 4 项 任意开关改 false 即可恢复对应模块或图标
+
 [Rule]
 DOMAIN,shark-dp.meituan.com,REJECT
 DOMAIN,shark.dianping.com,REJECT
