@@ -1,0 +1,77 @@
+#!name = 大众点评去广告
+#!desc = 移除开屏广告、精简首页、支持自定义首页、精简我的页、支持自定义我的页、精简搜索页、移除搜索框填充词
+#!author = SummerSun
+#!icon = https://raw.githubusercontent.com/xingjiu29/Dianping/main/Dianping.png
+#!arguments=home_hide_feed:false,hide_tab_city:false,hide_tab_hottopic:true,hide_tab_nearby:true,hide_tab_follow:true,hide_tab_pocket:true,hide_tab_waimai:true,hide_tab_weekend:true,hide_tab_travel:true,hide_sidebar_float:true,my_hide_wallet_row:true,hide_note_center:true,hide_checkin_review_cards:true,show_meishi:true,show_xiuxian:true,show_jiudian:false,show_jingdian:false,show_waimai:false,show_yiliao:false,show_tejia:false,show_shangchang:false,show_yangche:false,show_dianying:true,show_shenghuo:false,show_shangou:false,show_xiaoxiang:false,show_kanbing:false,show_lifa:false,show_anmo:false,show_xiyu:false,show_ktv:false,show_yimei:false,show_jiuba:false,show_jianshen:false,show_qinzi:false,show_spa:false,show_zizhi:false,show_all:true,show_yuangongcan:false,show_yuangongchalv:false,show_chongwu:false,show_liren:false
+#!arguments-desc=hide_* / home_hide_feed 类开关设为 false 可恢复对应模块；show_* 为首页金刚区入口开关
+
+[Rule]
+DOMAIN,shark-dp.meituan.com,REJECT
+DOMAIN,shark.dianping.com,REJECT
+DOMAIN,shark-default.meituan.com,REJECT
+DOMAIN,shark-mt.meituan.com,REJECT
+DOMAIN,shark-ps.meituan.com,REJECT
+DOMAIN,shark-wm.sankuai.com,REJECT
+AND,((DOMAIN-SUFFIX,dianping.com),(DOMAIN-KEYWORD,mquic-)),REJECT
+AND,((DOMAIN-SUFFIX,meituan.com),(DOMAIN-KEYWORD,mquic-)),REJECT
+AND,((DOMAIN-SUFFIX,dianping.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,meituan.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,sankuai.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,mapi.dianping.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+DOMAIN,httpdns.meituan.com,REJECT
+DOMAIN,httpdnsvip.meituan.com,REJECT
+DOMAIN,httpdnsmultiapi.meituan.com,REJECT
+DOMAIN,httpdnsmultiapivip.meituan.com,REJECT
+DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT
+DOMAIN,dnspod.meituan.httpdns.start.qcloud.com,REJECT
+IP-CIDR,202.90.108.13/32,REJECT
+IP-CIDR,202.90.110.46/32,REJECT
+IP-CIDR,202.90.108.69/32,REJECT
+IP-CIDR,202.90.110.45/32,REJECT
+IP-CIDR,202.90.108.68/32,REJECT
+IP-CIDR,202.90.110.48/32,REJECT
+IP-CIDR,202.90.108.67/32,REJECT
+IP-CIDR,202.90.110.36/32,REJECT
+IP-CIDR,202.90.108.54/32,REJECT
+IP-CIDR,202.90.108.55/32,REJECT
+IP-CIDR,203.76.217.51/32,REJECT
+IP-CIDR,203.76.217.53/32,REJECT
+IP-CIDR,203.76.217.241/32,REJECT
+IP-CIDR,203.76.217.243/32,REJECT
+IP-CIDR,103.202.146.30/32,REJECT
+IP-CIDR,103.202.146.49/32,REJECT
+IP-CIDR,101.50.8.64/32,REJECT
+IP-CIDR,103.63.160.64/32,REJECT
+IP-CIDR,103.63.160.69/32,REJECT
+IP-CIDR,103.37.155.77/32,REJECT
+IP-CIDR,103.37.155.60/32,REJECT
+IP-CIDR,111.230.0.200/32,REJECT
+IP-CIDR,139.9.47.231/32,REJECT
+IP-CIDR,121.37.4.167/32,REJECT
+IP-CIDR,119.29.126.219/32,REJECT
+IP-CIDR,106.55.217.56/32,REJECT
+IP-CIDR,103.37.152.224/32,REJECT
+IP-CIDR,119.29.48.215/32,REJECT
+IP-CIDR,42.193.128.160/32,REJECT
+IP-CIDR6,2405:1480:3000:303b::303b/128,REJECT
+IP-CIDR6,2405:1480:1000:3::1e/128,REJECT
+IP-CIDR6,2405:1480:1000:4::15/128,REJECT
+IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT
+
+[URL Rewrite]
+^https?:\/\/(?:httpdns|httpdnsvip|httpdnsmultiapi|httpdnsmultiapivip)\.meituan\.com\/ - reject
+^http:\/\/103\.37\.155\.60\/fetch - reject
+^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/loadsplashconfig\.bin - reject
+^https?:\/\/mapi\.dianping\.com\/mapi\/useroperation\/activity\/visualpage\/ - reject
+
+[Header Rewrite]
+http-request ^https?:\/\/mapi\.dianping\.com\/mapi\/guesslike\/(?:index|oversea)feeds\.bin header-replace pragma-compress gzip
+http-request ^https?:\/\/mapi\.dianping\.com\/mapi\/guesslike\/(?:index|oversea)feeds\.bin header-del zstd-v
+
+[Script]
+Dianping Purify = type=http-response, pattern=^https?:\/\/mapi\.dianping\.com\/mapi\/(?:dphomepage\/(?:homeframe|operationcomponents)|mytabfeedpromote(?:v2)?|getmytabelements(?:v2|v3)?|noble\/mytablifeartistcard|friendship\/mynobleuser|user|searchindexprompt|hotsuggest|searchdirectsuggest|guesslike\/(?:index|oversea)feeds)\.bin, requires-body=1, binary-body-mode=1, max-size=-1, timeout=15, argument="home_hide_feed={{{home_hide_feed}}}&hide_tab_city={{{hide_tab_city}}}&hide_tab_hottopic={{{hide_tab_hottopic}}}&hide_tab_nearby={{{hide_tab_nearby}}}&hide_tab_follow={{{hide_tab_follow}}}&hide_tab_pocket={{{hide_tab_pocket}}}&hide_tab_waimai={{{hide_tab_waimai}}}&hide_tab_weekend={{{hide_tab_weekend}}}&hide_tab_travel={{{hide_tab_travel}}}&hide_sidebar_float={{{hide_sidebar_float}}}&my_hide_wallet_row={{{my_hide_wallet_row}}}&hide_note_center={{{hide_note_center}}}&hide_checkin_review_cards={{{hide_checkin_review_cards}}}", script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping.js
+Dianping KingKong = type=http-response, pattern=^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/indexmodules\.bin, requires-body=1, binary-body-mode=1, max-size=-1, timeout=15, argument="show_meishi={{{show_meishi}}}&show_xiuxian={{{show_xiuxian}}}&show_jiudian={{{show_jiudian}}}&show_jingdian={{{show_jingdian}}}&show_waimai={{{show_waimai}}}&show_yiliao={{{show_yiliao}}}&show_tejia={{{show_tejia}}}&show_shangchang={{{show_shangchang}}}&show_yangche={{{show_yangche}}}&show_dianying={{{show_dianying}}}&show_shenghuo={{{show_shenghuo}}}&show_shangou={{{show_shangou}}}&show_xiaoxiang={{{show_xiaoxiang}}}&show_kanbing={{{show_kanbing}}}&show_lifa={{{show_lifa}}}&show_anmo={{{show_anmo}}}&show_xiyu={{{show_xiyu}}}&show_ktv={{{show_ktv}}}&show_yimei={{{show_yimei}}}&show_jiuba={{{show_jiuba}}}&show_jianshen={{{show_jianshen}}}&show_qinzi={{{show_qinzi}}}&show_spa={{{show_spa}}}&show_zizhi={{{show_zizhi}}}&show_all={{{show_all}}}&show_yuangongcan={{{show_yuangongcan}}}&show_yuangongchalv={{{show_yuangongchalv}}}&show_chongwu={{{show_chongwu}}}&show_liren={{{show_liren}}}", script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping.js
+Dianping Halo = type=http-response, pattern=^https?:\/\/mapi\.dianping\.com\/mapi\/halo\/halo\.newparam, requires-body=1, binary-body-mode=0, max-size=-1, timeout=10, script-path=https://raw.githubusercontent.com/xingjiu29/Dianping/refs/heads/main/Dianping.js
+
+[MITM]
+hostname = %APPEND% mapi.dianping.com, httpdns.meituan.com, httpdnsvip.meituan.com, httpdnsmultiapi.meituan.com, httpdnsmultiapivip.meituan.com
